@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>고객 피드백 보드</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      padding: 3rem 1.5rem 2.5rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      font-size: 1rem;
+      opacity: 0.85;
+    }
+
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    /* Form card */
+    .form-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+      margin-bottom: 2.5rem;
+    }
+
+    .form-card h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      margin-bottom: 1.5rem;
+      color: #4a5568;
+    }
+
+    .field { margin-bottom: 1.25rem; }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #4a5568;
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    input[type="text"],
+    textarea {
+      width: 100%;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 0.7rem 1rem;
+      font-size: 0.97rem;
+      font-family: inherit;
+      color: #1a202c;
+      transition: border-color 0.2s;
+      background: #fafafa;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus {
+      outline: none;
+      border-color: #667eea;
+      background: #fff;
+    }
+
+    textarea { resize: vertical; min-height: 90px; }
+
+    /* Star rating */
+    .star-group {
+      display: flex;
+      flex-direction: row-reverse;
+      gap: 0.3rem;
+      justify-content: flex-end;
+    }
+
+    .star-group input { display: none; }
+
+    .star-group label {
+      font-size: 2rem;
+      cursor: pointer;
+      color: #cbd5e0;
+      text-transform: none;
+      letter-spacing: 0;
+      transition: color 0.15s;
+      margin-bottom: 0;
+    }
+
+    .star-group input:checked ~ label,
+    .star-group label:hover,
+    .star-group label:hover ~ label { color: #f6ad55; }
+
+    .submit-btn {
+      width: 100%;
+      padding: 0.85rem;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .submit-btn:hover { opacity: 0.9; }
+    .submit-btn:active { transform: scale(0.98); }
+
+    /* Feedback list */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.25rem;
+    }
+
+    .section-header h2 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: #4a5568;
+    }
+
+    .count-badge {
+      background: #667eea;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+    }
+
+    .empty-state {
+      text-align: center;
+      color: #a0aec0;
+      padding: 3rem 0;
+      font-size: 0.97rem;
+    }
+
+    .empty-state span { font-size: 2.5rem; display: block; margin-bottom: 0.75rem; }
+
+    .feedback-list { display: flex; flex-direction: column; gap: 1rem; }
+
+    .feedback-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 1.35rem 1.5rem;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      border-left: 4px solid #667eea;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.6rem;
+    }
+
+    .card-name {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #2d3748;
+    }
+
+    .card-stars { color: #f6ad55; font-size: 1.05rem; letter-spacing: 2px; }
+
+    .card-message {
+      font-size: 0.93rem;
+      color: #4a5568;
+      line-height: 1.6;
+      margin-bottom: 0.5rem;
+    }
+
+    .card-date {
+      font-size: 0.78rem;
+      color: #a0aec0;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #2d3748;
+      color: #fff;
+      padding: 0.75rem 1.5rem;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 480px) {
+      header h1 { font-size: 1.6rem; }
+      .form-card { padding: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>고객 피드백 보드</h1>
+  <p>소중한 의견을 남겨 주세요. 더 나은 서비스를 위해 반영하겠습니다.</p>
+</header>
+
+<main>
+  <!-- 입력 폼 -->
+  <div class="form-card">
+    <h2>피드백 작성</h2>
+    <form id="feedbackForm">
+      <div class="field">
+        <label for="nameInput">이름</label>
+        <input type="text" id="nameInput" placeholder="홍길동" required maxlength="30" />
+      </div>
+
+      <div class="field">
+        <label>별점</label>
+        <div class="star-group">
+          <input type="radio" id="s5" name="rating" value="5" required /><label for="s5">&#9733;</label>
+          <input type="radio" id="s4" name="rating" value="4" /><label for="s4">&#9733;</label>
+          <input type="radio" id="s3" name="rating" value="3" /><label for="s3">&#9733;</label>
+          <input type="radio" id="s2" name="rating" value="2" /><label for="s2">&#9733;</label>
+          <input type="radio" id="s1" name="rating" value="1" /><label for="s1">&#9733;</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="messageInput">메시지</label>
+        <textarea id="messageInput" placeholder="서비스 이용 후기를 자유롭게 작성해 주세요." required maxlength="500"></textarea>
+      </div>
+
+      <button type="submit" class="submit-btn">피드백 제출</button>
+    </form>
+  </div>
+
+  <!-- 피드백 목록 -->
+  <div class="section-header">
+    <h2>등록된 피드백</h2>
+    <span class="count-badge" id="countBadge">0</span>
+  </div>
+
+  <div id="emptyState" class="empty-state">
+    <span>💬</span>
+    아직 등록된 피드백이 없습니다.<br/>첫 번째 피드백을 남겨 주세요!
+  </div>
+
+  <div class="feedback-list" id="feedbackList"></div>
+</main>
+
+<div id="toast">피드백이 등록되었습니다!</div>
+
+<script>
+  const STORAGE_KEY = 'feedbackItems';
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch { return []; }
+  }
+
+  function save(items) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  }
+
+  function stars(n) {
+    return '★'.repeat(n) + '☆'.repeat(5 - n);
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function createCard(item) {
+    const card = document.createElement('div');
+    card.className = 'feedback-card';
+    card.innerHTML = `
+      <div class="card-header">
+        <span class="card-name">${escHtml(item.name)}</span>
+        <span class="card-stars">${stars(item.rating)}</span>
+      </div>
+      <p class="card-message">${escHtml(item.message)}</p>
+      <span class="card-date">${formatDate(item.date)}</span>
+    `;
+    return card;
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function render() {
+    const items = load();
+    const list = document.getElementById('feedbackList');
+    const empty = document.getElementById('emptyState');
+    const badge = document.getElementById('countBadge');
+
+    list.innerHTML = '';
+    badge.textContent = items.length;
+
+    if (items.length === 0) {
+      empty.style.display = 'block';
+    } else {
+      empty.style.display = 'none';
+      [...items].reverse().forEach(item => list.appendChild(createCard(item)));
+    }
+  }
+
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  document.getElementById('feedbackForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const name    = document.getElementById('nameInput').value.trim();
+    const rating  = parseInt(document.querySelector('input[name="rating"]:checked').value);
+    const message = document.getElementById('messageInput').value.trim();
+
+    const items = load();
+    items.push({ name, rating, message, date: new Date().toISOString() });
+    save(items);
+
+    this.reset();
+    render();
+    showToast();
+  });
+
+  render();
+</script>
+</body>
+</html>
